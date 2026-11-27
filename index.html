@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ARINC 429 — Consola de Instrumentos y Envíos</title>
+  <style>
+    :root {
+      --bg-main: #070b10;
+      --bg-panel: #0e1520;
+      --bg-panel-alt: #131d2c;
+      --border: #223247;
+      --text-main: #e6edf5;
+      --text-muted: #8fa1b7;
+      --accent-amber: #f59e0b;
+      --accent-cyan: #22d3ee;
+      --accent-green: #22c55e;
+      --accent-red: #ef4444;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 24px;
+      background-color: var(--bg-main);
+      background-image: radial-gradient(circle at top, #132033 0%, var(--bg-main) 60%);
+      color: var(--text-main);
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 16px 20px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent-amber);
+      border-radius: 10px;
+      margin-bottom: 20px;
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 20px;
+      letter-spacing: 0.4px;
+    }
+
+    .header p {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .badge {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      font-family: Consolas, monospace;
+      background: rgba(34, 211, 238, 0.12);
+      color: var(--accent-cyan);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+    }
+
+    .layout-top {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 900px) {
+      .layout-top { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .panel h2 {
+      margin: 0 0 14px;
+      font-size: 16px;
+      color: var(--accent-amber);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+
+    .panel h3 {
+      margin: 0 0 10px;
+      font-size: 14px;
+      color: var(--accent-cyan);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .full { grid-column: 1 / -1; }
+
+    label {
+      display: block;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-panel-alt);
+      color: var(--text-main);
+      font-size: 13px;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--accent-cyan);
+    }
+
+    input[type="range"] {
+      padding: 4px 0;
+      background: transparent;
+      border: none;
+      accent-color: var(--accent-amber);
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    button {
+      padding: 8px 13px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: filter 0.15s ease, transform 0.05s ease;
+    }
+
+    button:active { transform: translateY(1px); }
+    button:hover { filter: brightness(1.12); }
+
+    .btn-primary {
+      background: var(--accent-amber);
+      color: #090d12;
+    }
+
+    .btn-cyan {
+      background: rgba(34, 211, 238, 0.16);
+      color: var(--accent-cyan);
+      border-color: rgba(34, 211, 238, 0.4);
+    }
+
+    .btn-ghost {
+      background: var(--bg-panel-alt);
+      color: var(--text-main);
+      border-color: var(--border);
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.4);
+    }
+
+    .io-box {
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 8px;
+      background: var(--bg-panel-alt);
+      border: 1px solid var(--border);
+    }
+
+    .status-line {
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--accent-cyan);
+    }
+
+    .msg-error {
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fecaca;
+    }
+
+    .msg-ok {
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(34, 197, 94, 0.15);
+      border: 1px solid rgba(34, 197, 94, 0.45);
+      color: #bbf7d0;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      margin-top: 14px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    th, td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    th {
+      color: var(--text-muted);
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      background: var(--bg-panel-alt);
+    }
+
+    tr:hover td {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .mono {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 12px;
+      color: var(--accent-cyan);
+      word-break: break-all;
+    }
+
+    .console-log {
+      margin-top: 12px;
+      padding: 12px;
+      height: 155px;
+      overflow-y: auto;
+      border-radius: 8px;
+      background: #05080c;
+      border: 1px solid var(--border);
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+
+    .console-log div {
+      padding: 2px 0;
+      border-bottom: 1px dashed rgba(148, 163, 184, 0.12);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div>
+        <h1>ARINC 429 — Gestión de Instrumentos y Envíos</h1>
+        <p>Validación de rango, palabra de 32 bits, puerto serial y salida de tensión por auricular</p>
+      </div>
+      <div class="badge">WORD: 32-BIT ARINC 429</div>
+    </header>
+
+    <div class="layout-top">
+      <section class="panel">
+        <h2>Instrumentos Aeronáuticos (CRUD)</h2>
+        <form id="formInstrumento" class="form-grid">
+          <input type="hidden" id="instId" />
+
+          <div class="full">
+            <label for="instNombre">Nombre del instrumento</label>
+            <input type="text" id="instNombre" placeholder="Ej. Altímetro Barométrico" required />
+          </div>
+
+          <div>
+            <label for="instLabel">Label (Octal, ej. 204)</label>
+            <input type="text" id="instLabel" maxlength="3" placeholder="204" required />
+          </div>
+
+          <div>
+            <label for="instMin">Valor mínimo</label>
+            <input type="number" id="instMin" step="any" placeholder="0" required />
+          </div>
+
+          <div class="full">
+            <label for="instMax">Valor máximo</label>
+            <input type="number" id="instMax" step="any" placeholder="50000" required />
+          </div>
+
+          <div class="full actions">
+            <button type="submit" id="btnGuardarInst" class="btn-primary">Guardar instrumento</button>
+            <button type="button" id="btnCancelarInst" class="btn-ghost" style="display:none;">Cancelar</button>
+          </div>
+        </form>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Instrumento</th>
+                <th>Label</th>
+                <th>Rango</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyInstrumentos"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Envíos y Salidas (CRUD)</h2>
+        <form id="formEnvio" class="form-grid">
+          <input type="hidden" id="envId" />
+
+          <div class="full">
+            <label for="envInstrumento">Instrumento</label>
+            <select id="envInstrumento" required></select>
+          </div>
+
+          <div class="full">
+            <label for="envValor">Valor a enviar</label>
+            <input type="number" id="envValor" step="any" placeholder="Ingrese un valor dentro del rango" required />
+          </div>
+
+          <div class="full actions">
+            <button type="submit" id="btnGuardarEnv" class="btn-primary">Registrar y enviar</button>
+            <button type="button" id="btnCancelarEnv" class="btn-ghost" style="display:none;">Cancelar</button>
+          </div>
+        </form>
+
+        <div id="mensajeEnvio"></div>
+
+        <div class="io-box">
+          <h3>Puerto Serial y Salida por Auricular</h3>
+          <div class="actions">
+            <button type="button" id="btnConectarSerial" class="btn-cyan">Conectar Serial</button>
+            <button type="button" id="btnPulsoAuricular" class="btn-ghost">Probar Auricular</button>
+          </div>
+          <label for="nivelTension" style="margin-top: 10px;">Tensión / ganancia auricular (0.1 V – 5.0 V)</label>
+          <input type="range" id="nivelTension" min="0.1" max="5.0" step="0.1" value="1.5" />
+          <div class="mono status-line" id="infoSalida">Puerto serial: No conectado | Tensión auricular: 1.5 V</div>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel">
+      <h2>Códigos ARINC 429 Generados (32 bits)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Instrumento</th>
+              <th>Valor</th>
+              <th>Rango</th>
+              <th>32 Bits (Binario)</th>
+              <th>HEX</th>
+              <th>Tensión</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyEnvios"></tbody>
+        </table>
+      </div>
+
+      <h3 style="margin-top: 16px;">Monitor de Salida</h3>
+      <div class="console-log" id="logBox"></div>
+    </section>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'arinc_429_completo_v1';
+
+    const DATOS_INICIALES = {
+      instrumentos: [
+        { id: 1, nombre: 'Altímetro Barométrico', labelOct: '204', min: 0, max: 50000 },
+        { id: 2, nombre: 'Velocidad Indicada (IAS)', labelOct: '206', min: 0, max: 450 },
+        { id: 3, nombre: 'Rumbo Magnético (HDG)', labelOct: '320', min: 0, max: 360 }
+      ],
+      envios: []
+    };
+
+    let db = JSON.parse(localStorage.getItem(STORAGE_KEY)) || JSON.parse(JSON.stringify(DATOS_INICIALES));
+    let serialPort = null;
+    let audioCtx = null;
+
+    function guardarDB() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+    }
+
+    function escribirLog(texto) {
+      const logBox = document.getElementById('logBox');
+      const hora = new Date().toLocaleTimeString();
+      const div = document.createElement('div');
+      div.textContent = `[${hora}] ${texto}`;
+      logBox.prepend(div);
+    }
+
+    function generarArinc32Bits(inst, valor) {
+      const cleanOct = (inst.labelOct || '204').replace(/[^0-7]/g, '').padStart(3, '0').slice(-3);
+      const labelVal = parseInt(cleanOct, 8) & 0xFF;
+
+      let labelReverso = 0;
+      for (let i = 0; i < 8; i++) {
+        labelReverso = (labelReverso << 1) | ((labelVal >> i) & 1);
+      }
+
+      const sdi = 0b00;
+      const rango = Number(inst.max) - Number(inst.min);
+      const normalizado = rango > 0 ? (Number(valor) - Number(inst.min)) / rango : 0;
+      const clampedNorm = Math.max(0, Math.min(1, normalizado));
+
+      const data19 = Math.round(clampedNorm * 0x7FFFF) & 0x7FFFF;
+      const ssm = 0b11;
+
+      const palabra31 = ((ssm & 0x3) << 29) | ((data19 & 0x7FFFF) << 10) | ((sdi & 0x3) << 8) | (labelReverso & 0xFF);
+
+      let unos = 0;
+      for (let b = 0; b < 31; b++) {
+        if ((palabra31 >>> b) & 1) unos++;
+      }
+      const paridadBit = (unos % 2 === 0) ? 1 : 0;
+      const palabra32 = ((paridadBit << 31) | (palabra31 >>> 0)) >>> 0;
+
+      return {
+        bin32: palabra32.toString(2).padStart(32, '0'),
+        hex32: '0x' + palabra32.toString(16).toUpperCase().padStart(8, '0'),
+        labelOct: cleanOct
+      };
+    }
+
+    function emitirSalidaAuricular(tensionVolts, duracionSeg = 0.25) {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+      if (!audioCtx) audioCtx = new AudioContextClass();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'square';
+      osc.frequency.value = 1000;
+
+      const ganancia = Math.max(0, Math.min(0.35, (Number(tensionVolts) / 5.0) * 0.35));
+      gain.gain.setValueAtTime(ganancia, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duracionSeg);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duracionSeg);
+    }
+
+    async function enviarPuertoSerial(tramaTexto) {
+      if (serialPort && serialPort.writable) {
+        try {
+          const writer = serialPort.writable.getWriter();
+          const encoder = new TextEncoder();
+          await writer.write(encoder.encode(tramaTexto + '\n'));
+          writer.releaseLock();
+          escribirLog(`SERIAL TX -> ${tramaTexto}`);
+          return;
+        } catch (err) {
+          escribirLog(`Error en puerto serial: ${err.message}`);
+        }
+      }
+      escribirLog(`SERIAL (simulado/sin puerto) -> ${tramaTexto}`);
+    }
+
+    document.getElementById('btnConectarSerial').addEventListener('click', async () => {
+      if (!('serial' in navigator)) {
+        escribirLog('Web Serial no disponible en este navegador; se usará modo simulación.');
+        return;
+      }
+      try {
+        serialPort = await navigator.serial.requestPort();
+        await serialPort.open({ baudRate: 9600 });
+        document.getElementById('infoSalida').textContent =
+          `Puerto serial: Conectado (9600 bps) | Tensión auricular: ${document.getElementById('nivelTension').value} V`;
+        escribirLog('Puerto serial conectado a 9600 baudios.');
+      } catch (err) {
+        escribirLog(`Conexión serial cancelada/fallida: ${err.message}`);
+      }
+    });
+
+    document.getElementById('nivelTension').addEventListener('input', (e) => {
+      const v = Number(e.target.value).toFixed(1);
+      const estadoSerial = serialPort ? 'Conectado' : 'No conectado';
+      document.getElementById('infoSalida').textContent = `Puerto serial: ${estadoSerial} | Tensión auricular: ${v} V`;
+    });
+
+    document.getElementById('btnPulsoAuricular').addEventListener('click', () => {
+      const v = Number(document.getElementById('nivelTension').value);
+      emitirSalidaAuricular(v, 0.3);
+      escribirLog(`AURICULAR -> Pulso emitido con tensión de referencia: ${v.toFixed(1)} V`);
+    });
+
+    function renderInstrumentos() {
+      const tbody = document.getElementById('tbodyInstrumentos');
+      const select = document.getElementById('envInstrumento');
+      tbody.innerHTML = '';
+      select.innerHTML = '';
+
+      db.instrumentos.forEach(inst => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${inst.nombre}</td>
+          <td class="mono">${inst.labelOct}</td>
+          <td class="mono">[${inst.min} - ${inst.max}]</td>
+          <td>
+            <button type="button" class="btn-ghost" onclick="editarInstrumento(${inst.id})">Editar</button>
+            <button type="button" class="btn-danger" onclick="eliminarInstrumento(${inst.id})">Borrar</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+
+        const opt = document.createElement('option');
+        opt.value = inst.id;
+        opt.textContent = `${inst.nombre} (Label ${inst.labelOct} | ${inst.min} a ${inst.max})`;
+        select.appendChild(opt);
+      });
+    }
+
+    function editarInstrumento(id) {
+      const inst = db.instrumentos.find(x => x.id === id);
+      if (!inst) return;
+      document.getElementById('instId').value = inst.id;
+      document.getElementById('instNombre').value = inst.nombre;
+      document.getElementById('instLabel').value = inst.labelOct;
+      document.getElementById('instMin').value = inst.min;
+      document.getElementById('instMax').value = inst.max;
+      document.getElementById('btnGuardarInst').textContent = 'Actualizar instrumento';
+      document.getElementById('btnCancelarInst').style.display = 'inline-block';
+    }
+
+    function eliminarInstrumento(id) {
+      db.instrumentos = db.instrumentos.filter(x => x.id !== id);
+      guardarDB();
+      renderInstrumentos();
+      renderEnvios();
+    }
+
+    document.getElementById('btnCancelarInst').addEventListener('click', () => {
+      document.getElementById('instId').value = '';
+      document.getElementById('formInstrumento').reset();
+      document.getElementById('btnGuardarInst').textContent = 'Guardar instrumento';
+      document.getElementById('btnCancelarInst').style.display = 'none';
+    });
+
+    document.getElementById('formInstrumento').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = Number(document.getElementById('instId').value);
+      const nombre = document.getElementById('instNombre').value.trim();
+      const labelOct = document.getElementById('instLabel').value.trim() || '204';
+      const min = Number(document.getElementById('instMin').value);
+      const max = Number(document.getElementById('instMax').value);
+
+      if (!nombre || isNaN(min) || isNaN(max) || min >= max) {
+        alert('Verifica el nombre y que el mínimo sea menor que el máximo.');
+        return;
+      }
+
+      if (id) {
+        const inst = db.instrumentos.find(x => x.id === id);
+        if (inst) Object.assign(inst, { nombre, labelOct, min, max });
+      } else {
+        const nuevoId = db.instrumentos.length ? Math.max(...db.instrumentos.map(x => x.id)) + 1 : 1;
+        db.instrumentos.push({ id: nuevoId, nombre, labelOct, min, max });
+      }
+
+      document.getElementById('btnCancelarInst').click();
+      guardarDB();
+      renderInstrumentos();
+      renderEnvios();
+    });
+
+    function renderEnvios() {
+      const tbody = document.getElementById('tbodyEnvios');
+      tbody.innerHTML = '';
+
+      db.envios.forEach(env => {
+        const inst = db.instrumentos.find(x => x.id === env.instrumentoId);
+        const nombreInst = inst ? inst.nombre : '(Instrumento eliminado)';
+        const rangoTexto = inst ? `[${inst.min} - ${inst.max}]` : '-';
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${env.id}</td>
+          <td>${nombreInst}</td>
+          <td class="mono">${env.valor}</td>
+          <td class="mono">${rangoTexto}</td>
+          <td class="mono">${env.arincBin}</td>
+          <td class="mono">${env.arincHex}</td>
+          <td class="mono">${env.tension.toFixed(1)} V</td>
+          <td>
+            <button type="button" class="btn-cyan" onclick="retransmitirEnvio(${env.id})">Reenviar</button>
+            <button type="button" class="btn-ghost" onclick="editarEnvio(${env.id})">Editar</button>
+            <button type="button" class="btn-danger" onclick="eliminarEnvio(${env.id})">Borrar</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function retransmitirEnvio(id) {
+      const env = db.envios.find(x => x.id === id);
+      if (!env) return;
+      await enviarPuertoSerial(`${env.arincHex} (${env.arincBin})`);
+      emitirSalidaAuricular(env.tension, 0.25);
+      escribirLog(`Reenviado envío #${env.id} (${env.arincHex}) con tensión ${env.tension.toFixed(1)} V.`);
+    }
+
+    function editarEnvio(id) {
+      const env = db.envios.find(x => x.id === id);
+      if (!env) return;
+      document.getElementById('envId').value = env.id;
+      document.getElementById('envInstrumento').value = env.instrumentoId;
+      document.getElementById('envValor').value = env.valor;
+      document.getElementById('btnGuardarEnv').textContent = 'Actualizar y enviar';
+      document.getElementById('btnCancelarEnv').style.display = 'inline-block';
+    }
+
+    function eliminarEnvio(id) {
+      db.envios = db.envios.filter(x => x.id !== id);
+      guardarDB();
+      renderEnvios();
+    }
+
+    document.getElementById('btnCancelarEnv').addEventListener('click', () => {
+      document.getElementById('envId').value = '';
+      document.getElementById('envValor').value = '';
+      document.getElementById('mensajeEnvio').innerHTML = '';
+      document.getElementById('btnGuardarEnv').textContent = 'Registrar y enviar';
+      document.getElementById('btnCancelarEnv').style.display = 'none';
+    });
+
+    document.getElementById('formEnvio').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById('mensajeEnvio');
+      msg.innerHTML = '';
+
+      const id = Number(document.getElementById('envId').value);
+      const instrumentoId = Number(document.getElementById('envInstrumento').value);
+      const valor = Number(document.getElementById('envValor').value);
+      const tension = Number(document.getElementById('nivelTension').value);
+
+      const inst = db.instrumentos.find(x => x.id === instrumentoId);
+      if (!inst) {
+        msg.innerHTML = '<div class="msg-error">Debes seleccionar un instrumento válido.</div>';
+        return;
+      }
+
+      if (isNaN(valor) || valor < inst.min || valor > inst.max) {
+        msg.innerHTML = `<div class="msg-error">Error: el valor ${valor} está fuera del rango de "${inst.nombre}" (${inst.min} a ${inst.max}).</div>`;
+        return;
+      }
+
+      const arinc = generarArinc32Bits(inst, valor);
+
+      if (id) {
+        const env = db.envios.find(x => x.id === id);
+        if (env) {
+          Object.assign(env, {
+            instrumentoId,
+            valor,
+            arincBin: arinc.bin32,
+            arincHex: arinc.hex32,
+            tension
+          });
+        }
+      } else {
+        const nuevoId = db.envios.length ? Math.max(...db.envios.map(x => x.id)) + 1 : 1;
+        db.envios.push({
+          id: nuevoId,
+          instrumentoId,
+          valor,
+          arincBin: arinc.bin32,
+          arincHex: arinc.hex32,
+          tension
+        });
+      }
+
+      guardarDB();
+      renderEnvios();
+      document.getElementById('btnCancelarEnv').click();
+
+      msg.innerHTML = `<div class="msg-ok">Válido. Generado ${arinc.hex32} (${arinc.bin32}).</div>`;
+
+      await enviarPuertoSerial(`${arinc.hex32} | ${inst.nombre}=${valor}`);
+      emitirSalidaAuricular(tension, 0.25);
+      escribirLog(`Salida auricular: ${tension.toFixed(1)} V para ${inst.nombre} = ${valor}.`);
+    });
+
+    renderInstrumentos();
+    renderEnvios();
+  </script>
+</body>
+</html>
